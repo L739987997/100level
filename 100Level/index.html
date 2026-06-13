@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, touch-action: manipulation">
+    <title>霓渊100层 · 尖刺逃生</title>
+    <style>
+        :root {
+            --bg: #070918;
+            --panel: rgba(14, 22, 49, 0.84);
+            --gold: #ffd166;
+            --accent: #ff477e;
+            --cyan: #35d9ff;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body {
+            background:
+                radial-gradient(circle at 50% 12%, rgba(52, 89, 185, 0.28), transparent 34%),
+                radial-gradient(circle at 12% 85%, rgba(188, 44, 142, 0.16), transparent 30%),
+                linear-gradient(160deg, #090b20 0%, var(--bg) 58%, #03040d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+            touch-action: manipulation;
+            overflow: hidden;
+            padding: clamp(4px, 1.5vmin, 12px);
+        }
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(5px, 1.2vmin, 10px);
+            max-width: none;
+            width: 100%;
+            height: calc(100dvh - clamp(8px, 3vmin, 24px));
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            background: var(--panel);
+            border-radius: 18px;
+            padding: 10px 18px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.42), inset 0 1px rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(73, 212, 255, 0.24);
+            backdrop-filter: blur(16px);
+            color: #fff;
+        }
+        .layer-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .layer-icon {
+            font-size: 22px;
+        }
+        .layer-label {
+            color: #91a5c7;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .layer-number {
+            color: #e9fbff;
+            font-size: 30px;
+            font-weight: 900;
+            text-shadow: 0 0 18px rgba(53, 217, 255, 0.75);
+            min-width: 42px;
+            transition: transform 0.2s;
+        }
+        .layer-number.milestone {
+            color: #f0c040;
+            animation: pulse 0.45s ease-out;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.35);
+            }
+        }
+        .best-box {
+            text-align: right;
+        }
+        .best-label {
+            color: #91a5c7;
+            font-size: 10px;
+            letter-spacing: 2px;
+        }
+        .best-num {
+            color: var(--gold);
+            font-size: 18px;
+            font-weight: 700;
+        }
+        .canvas-container {
+            position: relative;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.66), 0 0 34px rgba(42, 193, 255, 0.12);
+            border: 1px solid rgba(96, 225, 255, 0.34);
+            background: #0a0a18;
+            width: 100%;
+            max-width: none;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        canvas {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 100%;
+            max-height: 100%;
+            aspect-ratio: 560 / 380;
+            object-fit: contain;
+            image-rendering: auto;
+        }
+        .controls {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            max-width: min(100%, 760px);
+            justify-content: center;
+        }
+        .ctrl-btn {
+            flex: 1;
+            max-width: 105px;
+            height: 50px;
+            border-radius: 16px;
+            border: 1px solid rgba(85, 211, 255, 0.3);
+            background: linear-gradient(180deg, rgba(28, 43, 82, 0.96), rgba(12, 19, 43, 0.96));
+            color: #fff;
+            font-size: 24px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.1s;
+            box-shadow: 0 7px 18px rgba(0, 0, 0, 0.36), inset 0 1px rgba(255, 255, 255, 0.08);
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            letter-spacing: 1px;
+        }
+        .ctrl-btn:active {
+            background: #2a2a4a;
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: scale(0.92);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+        .ctrl-btn.jump-btn {
+            flex: 1.4;
+            max-width: 125px;
+            background: linear-gradient(135deg, #ff3d71, #a72fca);
+            border-color: rgba(255, 142, 196, 0.8);
+            font-size: 15px;
+            letter-spacing: 1px;
+        }
+        .ctrl-btn.jump-btn:active {
+            background: #c0392b;
+            border-color: #ff6b81;
+        }
+        .hint {
+            color: #7788a9;
+            font-size: 10px;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+        @media (max-width: 420px) {
+            .ctrl-btn {
+                height: 44px;
+                font-size: 20px;
+                border-radius: 14px;
+                max-width: 85px;
+            }
+            .ctrl-btn.jump-btn {
+                font-size: 13px;
+                max-width: 105px;
+            }
+            .layer-number {
+                font-size: 24px;
+            }
+            .header {
+                padding: 8px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <div class="header">
+            <div class="layer-box">
+                <span class="layer-icon">◆</span>
+                <div>
+                    <div class="layer-label">当前深度</div>
+                    <div class="layer-number" id="layerDisplay">0</div>
+                </div>
+            </div>
+            <div class="best-box">
+                <div class="best-label">最佳纪录</div>
+                <div class="best-num" id="bestDisplay">0</div>
+            </div>
+        </div>
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+        <div class="controls">
+            <button class="ctrl-btn" id="btnLeft" title="向左">◀</button>
+            <button class="ctrl-btn jump-btn" id="btnJump" title="跳跃">跳 跃</button>
+            <button class="ctrl-btn" id="btnRight" title="向右">▶</button>
+        </div>
+        <div class="hint">← → / A D 移动 · 空格 / ↑ 跳跃 · 穿过缺口深入霓渊</div>
+    </div>
+
+    <script>
+        (function() {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d', {
+                alpha: false,
+                desynchronized: true,
+            });
+            const container = document.getElementById('canvasContainer');
+
+            const WIDTH = 560;
+            const HEIGHT = 380;
+            // 2x 已足够清晰；3x 会让每帧像素量增加到 9 倍，部分设备会明显卡顿。
+            const PIXEL_RATIO = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+            canvas.width = Math.round(WIDTH * PIXEL_RATIO);
+            canvas.height = Math.round(HEIGHT * PIXEL_RATIO);
+            ctx.setTransform(PIXEL_RATIO, 0, 0, PIXEL_RATIO, 0, 0);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+
+            const layerDisplay = document.getElementById('layerDisplay');
+            const bestDisplay = document.getElementById('bestDisplay');
+            const btnLeft = document.getElementById('btnLeft');
+            const btnRight = document.getElementById('btnRight');
+            const btnJump = document.getElementById('btnJump');
+            const FINAL_TEST_MODE = new URLSearchParams(window.location.search).get('finalTest');
+
+            const heroSprite = new Image();
+            heroSprite.src = 'assets/hero.png';
+            const platformSprite = new Image();
+            platformSprite.src = 'assets/platforms.png';
+
+            // 精确排除精灵表中的透明留白，避免缩放后角色和平台变小、变糊。
+            const HERO_FRAMES = [
+                { x: 120, y: 145, w: 295, h: 500, drawW: 35, drawH: 59 },
+                { x: 515, y: 155, w: 430, h: 500, drawW: 45, drawH: 53 },
+                { x: 1015, y: 115, w: 405, h: 485, drawW: 50, drawH: 60 },
+                { x: 1420, y: 225, w: 465, h: 410, drawW: 57, drawH: 50 },
+            ];
+            const PLATFORM_FRAMES = [
+                { x: 76, y: 96, w: 2019, h: 126 },
+                { x: 79, y: 302, w: 2012, h: 123 },
+                { x: 76, y: 505, w: 2017, h: 118 },
+            ];
+
+            let gameState = 'playing'; // 'playing' | 'final' | 'victory' | 'gameover'
+            let layerCount = 0;
+            let bestLayer = 0;
+            try { bestLayer = parseInt(localStorage.getItem('spike_h100_best_v3') || '0'); } catch (e) {}
+            bestDisplay.textContent = bestLayer;
+
+            const SPIKE_ZONE = 42;
+            let spikeAnim = 0;
+
+            const player = {
+                x: WIDTH / 2 - 15,
+                y: 220,
+                width: 28,
+                height: 32,
+                vy: 0,
+                vx: 0,
+                speed: 4.0,
+                jumpForce: -10.5,
+                grounded: false,
+                onPlatform: null,
+                facingRight: true,
+                bobTimer: 0,
+            };
+
+            const PLAT_H = 13;
+            const FRAGILE_LIFETIME = 60; // 约1秒，比原来的38帧多约0.37秒。
+            const ROW_GAP_MIN = 82;
+            const ROW_GAP_MAX = 128;
+            const GAP_WIDTH_MIN = 52;
+            const GAP_WIDTH_MAX = 64;
+            const MIN_PASSABLE_GAP = 44;
+            const SEGMENT_MIN_W = 100;
+            const MOVING_PLATFORM_TRIM = 52;
+            const MOVING_PLATFORM_MIN_TRAVEL = 54;
+
+            const RISE_ACCEL_PER_LAYER = 0.045;
+            const MAX_RISE_SPEED = 5.5;
+            let baseRiseSpeed = 1.05;
+            let currentRiseSpeed = baseRiseSpeed;
+            const GRAVITY = 0.55;
+            const MAX_FALL = 12;
+
+            let platforms = [];
+            let nextRowId = 0;
+
+            let inputLeft = false,
+                inputRight = false,
+                inputJump = false;
+            let jumpPressed = false,
+                jumpCooldown = 0;
+            const keys = {};
+
+            let particles = [];
+            let victoryTimer = 0;
+            let victoryFlags = [];
+
+            // 第100层终点：必须从左侧跳过尖刺，再抵达右侧红旗。
+            let finalSpike = null;
+            let finalGoal = null;
+
+            function createPlatformRow(y) {
+                const segments = [];
+                const rowState = {
+                    id: nextRowId++,
+                    visited: false,
+                };
+                const totalGaps = Math.random() < 0.72 ? 1 : 2;
+                const gapWidth = Math.round(
+                    GAP_WIDTH_MIN + Math.random() * (GAP_WIDTH_MAX - GAP_WIDTH_MIN)
+                );
+                const totalGapWidth = gapWidth * totalGaps;
+                const availableWidth = WIDTH - 10 - totalGapWidth;
+                const numSegments = totalGaps + 1;
+
+                const segWidths = [];
+                let remaining = availableWidth;
+                for (let i = 0; i < numSegments; i++) {
+                    const minW = SEGMENT_MIN_W;
+                    const maxW = remaining - (numSegments - i - 1) * minW;
+                    let w;
+                    if (i === numSegments - 1) {
+                        w = Math.max(minW, remaining);
+                    } else {
+                        w = minW + Math.random() * (maxW - minW);
+                        w = Math.max(minW, Math.min(w, remaining - (numSegments - i - 1) * minW));
+                    }
+                    w = Math.round(w);
+                    segWidths.push(w);
+                    remaining -= w;
+                }
+                if (remaining > 0 && segWidths.length > 0) {
+                    segWidths[segWidths.length - 1] += remaining;
+                }
+
+                let cursorX = 5;
+                for (let i = 0; i < numSegments; i++) {
+                    const sw = segWidths[i];
+                    segments.push({
+                        y: y,
+                        x: cursorX,
+                        width: sw,
+                        height: PLAT_H,
+                        type: Math.random() < 0.14 ? 'fragile' : 'normal',
+                        visited: false,
+                        rowState: rowState,
+                        moveDir: Math.random() < 0.5 ? 1 : -1,
+                        moveSpeed: 0.75 + Math.random() * 0.5,
+                        originX: cursorX,
+                        moveMinX: cursorX,
+                        moveMaxX: cursorX,
+                        fragileTimer: 0,
+                        cracked: false,
+                    });
+                    cursorX += sw;
+                    if (i < numSegments - 1) {
+                        cursorX += gapWidth;
+                    }
+                }
+
+                // 每层最多一个移动平台；碰到墙壁或同层相邻平台后才反弹。
+                if (Math.random() < 0.28) {
+                    const candidates = [];
+                    for (let i = 0; i < segments.length; i++) {
+                        const p = segments[i];
+                        const trimmedWidth = Math.max(70, p.width - MOVING_PLATFORM_TRIM);
+                        const centeredX = p.x + (p.width - trimmedWidth) / 2;
+                        const leftBound = i === 0
+                            ? 0
+                            : segments[i - 1].x + segments[i - 1].width;
+                        const rightBound = i === segments.length - 1
+                            ? WIDTH - trimmedWidth
+                            : segments[i + 1].x - trimmedWidth;
+                        if (rightBound - leftBound >= MOVING_PLATFORM_MIN_TRAVEL) {
+                            candidates.push({
+                                index: i,
+                                leftBound,
+                                rightBound,
+                                trimmedWidth,
+                                centeredX: Math.max(leftBound, Math.min(rightBound, centeredX)),
+                            });
+                        }
+                    }
+                    if (candidates.length) {
+                        const choice = candidates[Math.floor(Math.random() * candidates.length)];
+                        const moving = segments[choice.index];
+                        moving.type = 'moving';
+                        moving.width = choice.trimmedWidth;
+                        moving.x = choice.centeredX;
+                        moving.originX = moving.x;
+                        moving.moveMinX = choice.leftBound;
+                        moving.moveMaxX = choice.rightBound;
+                        moving.moveDir = Math.random() < 0.5 ? -1 : 1;
+                    }
+                }
+                return segments;
+            }
+
+            function initPlatforms() {
+                platforms = [];
+                nextRowId = 0;
+                const startY = player.y + player.height + 8;
+                const startRow = createPlatformRow(startY);
+                startRow.forEach(p => { p.visited = true; });
+                startRow[0].rowState.visited = true;
+                platforms.push(...startRow);
+                player.onPlatform = startRow[0];
+                player.grounded = true;
+                player.y = startRow[0].y - player.height;
+                player.vy = 0;
+                player.x = Math.max(5, Math.min(WIDTH - player.width - 5,
+                    startRow[0].x + startRow[0].width / 2 - player.width / 2));
+
+                let lastY = startY;
+                for (let i = 0; i < 10; i++) {
+                    lastY += ROW_GAP_MIN + Math.random() * (ROW_GAP_MAX - ROW_GAP_MIN);
+                    platforms.push(...createPlatformRow(lastY));
+                }
+            }
+
+            function resetGame() {
+                layerCount = 0;
+                currentRiseSpeed = baseRiseSpeed;
+                player.x = WIDTH / 2 - 15;
+                player.y = 220;
+                player.vy = 0;
+                player.onPlatform = null;
+                player.grounded = false;
+                player.bobTimer = 0;
+                particles = [];
+                victoryTimer = 0;
+                victoryFlags = [];
+                jumpCooldown = 0;
+                finalSpike = null;
+                finalGoal = null;
+                gameState = 'playing';
+                canvas.dataset.gameState = gameState;
+                canvas.setAttribute('aria-label', '霓渊100层游戏进行中');
+                layerDisplay.textContent = '0';
+                layerDisplay.classList.remove('milestone');
+                initPlatforms();
+                if (FINAL_TEST_MODE) {
+                    layerCount = 100;
+                    layerDisplay.textContent = '100';
+                    gameState = 'final';
+                    canvas.dataset.gameState = gameState;
+                    canvas.setAttribute('aria-label', '第100层终点挑战');
+                    spawnFinalChallenge(player.onPlatform);
+                    if (FINAL_TEST_MODE === 'death') {
+                        player.x = finalSpike.platform.x + finalSpike.relativeX + 8;
+                    } else if (FINAL_TEST_MODE === 'win') {
+                        finalGoal.jumpStartedBeforeSpike = true;
+                        finalGoal.clearedSpikeInAir = true;
+                        player.x = finalGoal.flagX - player.width / 2;
+                    }
+                }
+            }
+
+            function updateBest() {
+                if (layerCount > bestLayer) {
+                    bestLayer = layerCount;
+                    localStorage.setItem('spike_h100_best_v3', bestLayer);
+                    bestDisplay.textContent = bestLayer;
+                }
+            }
+
+            function gameOver() {
+                if (gameState !== 'playing' && gameState !== 'final') return;
+                gameState = 'gameover';
+                canvas.dataset.gameState = gameState;
+                canvas.setAttribute('aria-label', '游戏失败');
+                updateBest();
+                for (let i = 0; i < 40; i++) {
+                    particles.push({
+                        x: player.x + player.width / 2,
+                        y: player.y + player.height / 2,
+                        vx: (Math.random() - 0.5) * 10,
+                        vy: (Math.random() - 1) * 12,
+                        life: 1,
+                        decay: 0.018 + Math.random() * 0.04,
+                        size: 3 + Math.random() * 6,
+                        color: '#e94560',
+                    });
+                }
+            }
+
+            function victory() {
+                if (gameState !== 'final') return;
+                gameState = 'victory';
+                canvas.dataset.gameState = gameState;
+                canvas.setAttribute('aria-label', 'YOU WIN');
+                updateBest();
+                victoryTimer = 0;
+                const colors = ['#f0c040', '#ff6b6b', '#51cf66', '#5ba0d0', '#ff922b', '#ff4ecd', '#ffea00',
+                '#ff7840'];
+                for (let i = 0; i < 120; i++) {
+                    victoryFlags.push({
+                        x: WIDTH / 2 + (Math.random() - 0.5) * 280,
+                        y: HEIGHT / 2 + (Math.random() - 0.5) * 200,
+                        vx: (Math.random() - 0.5) * 9,
+                        vy: -6 - Math.random() * 16,
+                        life: 1,
+                        decay: 0.004 + Math.random() * 0.014,
+                        size: 5 + Math.random() * 11,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.35,
+                    });
+                }
+            }
+
+            function spawnFinalChallenge(platform) {
+                // 把第100层改造成稳定、可读的终点平台。
+                platforms = platforms.filter(p => p === platform || Math.abs(p.y - platform.y) > 3);
+                platform.x = 35;
+                platform.originX = 35;
+                platform.width = WIDTH - 70;
+                platform.type = 'normal';
+                platform.cracked = false;
+                platform.fragileTimer = 0;
+
+                const spikeWidth = 32;
+                const spikeX = platform.x + 286;
+                finalSpike = {
+                    platform: platform,
+                    relativeX: spikeX - platform.x,
+                    width: spikeWidth,
+                    height: 23,
+                };
+                finalGoal = {
+                    platform: platform,
+                    flagX: platform.x + platform.width - 54,
+                    jumpStartedBeforeSpike: false,
+                    clearedSpikeInAir: false,
+                };
+
+                // 确保玩家从尖刺左侧开始挑战。
+                player.x = platform.x + 62;
+                player.y = platform.y - player.height;
+                player.vx = 0;
+                player.vy = 0;
+                player.facingRight = true;
+                player.grounded = true;
+                player.onPlatform = platform;
+                currentRiseSpeed = 0;
+            }
+
+            function updatePlayer() {
+                if (gameState !== 'playing' && gameState !== 'final') return;
+
+                let moveDir = 0;
+                if (inputLeft || keys['ArrowLeft'] || keys['KeyA']) moveDir = -1;
+                if (inputRight || keys['ArrowRight'] || keys['KeyD']) moveDir += 1;
+                moveDir = Math.max(-1, Math.min(1, moveDir));
+                player.vx = moveDir * player.speed;
+                player.x += player.vx;
+                if (moveDir !== 0) {
+                    player.facingRight = moveDir > 0;
+                    player.bobTimer += 0.18;
+                } else player.bobTimer *= 0.78;
+
+                if (player.x < 3) player.x = 3;
+                if (player.x + player.width > WIDTH - 3) player.x = WIDTH - player.width - 3;
+
+                if (jumpCooldown > 0) jumpCooldown--;
+                const wantJump = (inputJump && !jumpPressed) || keys['Space'] || keys['ArrowUp'] || keys['KeyW'];
+                if (wantJump && player.grounded && jumpCooldown <= 0) {
+                    player.vy = player.jumpForce;
+                    player.grounded = false;
+                    player.onPlatform = null;
+                    jumpCooldown = 8;
+                }
+                jumpPressed = inputJump || keys['Space'] || keys['ArrowUp'] || keys['KeyW'] || false;
+
+                if (!player.grounded) {
+                    player.vy += GRAVITY;
+                    if (player.vy > MAX_FALL) player.vy = MAX_FALL;
+                    player.y += player.vy;
+                } else {
+                    player.vy = 0;
+                }
+
+                player.grounded = false;
+                player.onPlatform = null;
+                const pBottom = player.y + player.height;
+                const pCenterX = player.x + player.width / 2;
+                for (let p of platforms) {
+                    const pTop = p.y,
+                        pBot = p.y + p.height;
+                    const pLeft = p.x,
+                        pRight = p.x + p.width;
+                    const wasAbove = pBottom - player.vy <= pTop + 5;
+                    const inRange = pBottom >= pTop - 2 && pBottom <= pTop + 10;
+                    const horizontal = pCenterX > pLeft + 4 && pCenterX < pRight - 4;
+                    if (inRange && horizontal && player.vy >= -2 && wasAbove) {
+                        player.y = pTop - player.height;
+                        player.vy = 0;
+                        player.grounded = true;
+                        player.onPlatform = p;
+                        p.visited = true;
+                        if (!p.rowState.visited) {
+                            p.rowState.visited = true;
+                            layerCount++;
+                            layerDisplay.textContent = layerCount;
+                            if (layerCount % 10 === 0) {
+                                layerDisplay.classList.add('milestone');
+                                setTimeout(() => layerDisplay.classList.remove('milestone'), 400);
+                            }
+                            // 第100层进入固定的红旗终点挑战。
+                            if (layerCount >= 100 && !finalSpike && gameState === 'playing') {
+                                gameState = 'final';
+                                canvas.dataset.gameState = gameState;
+                                canvas.setAttribute('aria-label', '第100层终点挑战');
+                                spawnFinalChallenge(p);
+                            }
+                        }
+                        if (p.type === 'fragile' && !p.cracked) {
+                            p.cracked = true;
+                            p.fragileTimer = FRAGILE_LIFETIME;
+                        }
+                        break;
+                    }
+                }
+
+                // 最终突刺碰撞与“确实跳过去”的状态检测。
+                if (finalSpike && finalGoal) {
+                    const spikeLeft = finalSpike.platform.x + finalSpike.relativeX;
+                    const spikeRight = spikeLeft + finalSpike.width;
+                    const playerLeft = player.x;
+                    const playerRight = player.x + player.width;
+                    const playerBottom = player.y + player.height;
+                    const spikeTop = finalSpike.platform.y - finalSpike.height;
+                    const playerCenter = player.x + player.width / 2;
+
+                    if (!player.grounded && playerCenter < spikeLeft - 4) {
+                        finalGoal.jumpStartedBeforeSpike = true;
+                    }
+                    if (!player.grounded && finalGoal.jumpStartedBeforeSpike && playerCenter > spikeRight + 4) {
+                        finalGoal.clearedSpikeInAir = true;
+                    }
+
+                    const touchesSpike = playerRight > spikeLeft + 5 &&
+                        playerLeft < spikeRight - 5 &&
+                        playerBottom > spikeTop + 4 &&
+                        player.y < finalSpike.platform.y;
+                    if (touchesSpike) {
+                        gameOver();
+                        return;
+                    }
+
+                    const reachedFlag = player.grounded &&
+                        player.onPlatform === finalGoal.platform &&
+                        playerCenter >= finalGoal.flagX - 8;
+                    if (reachedFlag && finalGoal.clearedSpikeInAir) {
+                        victory();
+                        return;
+                    }
+                }
+
+                // 尖刺区域顶部检测
+                if (player.y < SPIKE_ZONE) {
+                    gameOver();
+                }
+                if (player.y > HEIGHT + 45) {
+                    gameOver();
+                }
+            }
+
+            function updatePlatforms() {
+                if (gameState === 'victory') {
+                    currentRiseSpeed *= 0.97;
+                }
+                const rise = gameState === 'final' ? 0 : currentRiseSpeed;
+                for (let p of platforms) {
+                    p.y -= rise;
+                    if (p.type === 'moving') {
+                        const previousX = p.x;
+                        const nextX = p.x + p.moveDir * p.moveSpeed;
+                        if (nextX <= p.moveMinX) {
+                            p.x = p.moveMinX;
+                            p.moveDir = 1;
+                        } else if (nextX >= p.moveMaxX) {
+                            p.x = p.moveMaxX;
+                            p.moveDir = -1;
+                        } else {
+                            p.x = nextX;
+                        }
+                        if (player.grounded && player.onPlatform === p) {
+                            player.x += p.x - previousX;
+                            player.x = Math.max(
+                                3,
+                                Math.min(WIDTH - player.width - 3, player.x)
+                            );
+                        }
+                    }
+                    if (p.type === 'fragile' && p.cracked && p.fragileTimer > 0) {
+                        p.fragileTimer--;
+                        if (p.fragileTimer <= 0) {
+                            if (player.onPlatform === p) {
+                                player.grounded = false;
+                                player.onPlatform = null;
+                                player.vy = 1.5;
+                            }
+                            // 如果是最终突刺所在的平台碎裂，清除突刺
+                            if (finalSpike && finalSpike.platform === p) {
+                                finalSpike = null;
+                                gameState = 'playing'; // 回退，但玩家可能死亡
+                            }
+                            p.y = -300;
+                        }
+                    }
+                }
+                platforms = platforms.filter(p => p.y > -80 && !(p.type === 'fragile' && p.cracked && p.fragileTimer <=
+                    0));
+
+                if (gameState !== 'final') {
+                    const lowestY = platforms.length ? Math.max(...platforms.map(p => p.y)) : HEIGHT - 90;
+                    while (lowestY < HEIGHT + 35 && platforms.length < 35) {
+                        const newY = (platforms.length ? Math.max(...platforms.map(p => p.y)) : HEIGHT - 90) +
+                            ROW_GAP_MIN + Math.random() * (ROW_GAP_MAX - ROW_GAP_MIN);
+                        platforms.push(...createPlatformRow(newY));
+                    }
+                }
+                platforms.sort((a, b) => a.y - b.y);
+
+                if (gameState !== 'final') {
+                    currentRiseSpeed = baseRiseSpeed + layerCount * RISE_ACCEL_PER_LAYER;
+                    if (currentRiseSpeed > MAX_RISE_SPEED) currentRiseSpeed = MAX_RISE_SPEED;
+                }
+            }
+
+            function updateParticles() {
+                for (let p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.2;
+                    p.life -= p.decay;
+                }
+                particles = particles.filter(p => p.life > 0);
+                for (let p of victoryFlags) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.12;
+                    p.life -= p.decay;
+                    p.rotation += p.rotSpeed;
+                }
+                victoryFlags = victoryFlags.filter(p => p.life > 0);
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, WIDTH, HEIGHT);
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+                bgGrad.addColorStop(0, '#15183f');
+                bgGrad.addColorStop(0.52, '#090d29');
+                bgGrad.addColorStop(1, '#030611');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+                const shaftGlow = ctx.createRadialGradient(WIDTH / 2, HEIGHT * 0.45, 20, WIDTH / 2, HEIGHT * 0.45, 300);
+                shaftGlow.addColorStop(0, 'rgba(40, 193, 255, 0.12)');
+                shaftGlow.addColorStop(0.55, 'rgba(82, 55, 175, 0.05)');
+                shaftGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                ctx.fillStyle = shaftGlow;
+                ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+                ctx.strokeStyle = 'rgba(86,215,255,0.035)';
+                ctx.lineWidth = 1;
+                for (let gx = 30; gx < WIDTH; gx += 35) {
+                    ctx.beginPath();
+                    ctx.moveTo(gx, 0);
+                    ctx.lineTo(gx, HEIGHT);
+                    ctx.stroke();
+                }
+                const gridOffY = (platforms.length > 0 ? platforms[0]?.y || 0 : 0) % 35;
+                for (let gy = gridOffY; gy < HEIGHT + 35; gy += 35) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, gy);
+                    ctx.lineTo(WIDTH, gy);
+                    ctx.stroke();
+                }
+
+                // 绘制平台
+                for (let p of platforms) {
+                    if (p.y < -25 || p.y > HEIGHT + 25) continue;
+                    const tileIndex = p.type === 'moving' ? 1 : p.type === 'fragile' ? 2 : 0;
+                    if (platformSprite.complete && platformSprite.naturalWidth) {
+                        const tile = PLATFORM_FRAMES[tileIndex];
+                        ctx.drawImage(
+                            platformSprite,
+                            tile.x, tile.y, tile.w, tile.h,
+                            p.x, p.y - 4,
+                            p.width, 25
+                        );
+                    } else {
+                        const color = p.type === 'fragile' ? '#9b3b74' :
+                            p.type === 'moving' ? '#258dcc' : '#2b637b';
+                        ctx.fillStyle = color;
+                        ctx.fillRect(p.x, p.y, p.width, p.height);
+                    }
+                    ctx.fillStyle = p.type === 'fragile'
+                        ? 'rgba(255, 89, 181, 0.28)'
+                        : 'rgba(53, 217, 255, 0.2)';
+                    ctx.fillRect(p.x + 5, p.y, Math.max(0, p.width - 10), 2);
+                    if (p.type === 'fragile' && p.cracked) {
+                        ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+                        ctx.lineWidth = 1.3;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x + p.width * 0.25, p.y);
+                        ctx.lineTo(p.x + p.width * 0.5, p.y + p.height * 0.55);
+                        ctx.lineTo(p.x + p.width * 0.35, p.y + p.height);
+                        ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(p.x + p.width * 0.7, p.y);
+                        ctx.lineTo(p.x + p.width * 0.55, p.y + p.height * 0.6);
+                        ctx.lineTo(p.x + p.width * 0.72, p.y + p.height);
+                        ctx.stroke();
+                    }
+                    if (p.type === 'moving') {
+                        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                        ctx.fillRect(p.x + p.width / 2 - 7, p.y - 3, 14, 3);
+                        ctx.fillRect(p.x + p.width / 2 - 2, p.y - 6, 4, 6);
+                    }
+                }
+
+                // 绘制最终突刺
+                if (finalSpike) {
+                    const spikeLeft = finalSpike.platform.x + finalSpike.relativeX;
+                    const spikeTop = finalSpike.platform.y - finalSpike.height;
+                    const spikeWidth = finalSpike.width;
+                    const spikeHeight = finalSpike.height;
+
+                    // 与霓虹岩层同主题的三簇黑曜石水晶尖刺。
+                    const spikeGlow = ctx.createRadialGradient(
+                        spikeLeft + spikeWidth / 2, spikeTop + spikeHeight * 0.62, 2,
+                        spikeLeft + spikeWidth / 2, spikeTop + spikeHeight * 0.62, spikeWidth
+                    );
+                    spikeGlow.addColorStop(0, 'rgba(65, 227, 255, 0.72)');
+                    spikeGlow.addColorStop(0.48, 'rgba(104, 89, 255, 0.3)');
+                    spikeGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = spikeGlow;
+                    ctx.fillRect(spikeLeft - 18, spikeTop - 14, spikeWidth + 36, spikeHeight + 20);
+
+                    const obsidian = ctx.createLinearGradient(0, spikeTop, 0, finalSpike.platform.y);
+                    obsidian.addColorStop(0, '#9bf3ff');
+                    obsidian.addColorStop(0.2, '#2bcff4');
+                    obsidian.addColorStop(0.55, '#34316d');
+                    obsidian.addColorStop(1, '#11152f');
+                    ctx.fillStyle = obsidian;
+
+                    // 左侧晶刺
+                    ctx.beginPath();
+                    ctx.moveTo(spikeLeft, finalSpike.platform.y);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.25, spikeTop + spikeHeight * 0.38);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.46, finalSpike.platform.y);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 中央主晶刺
+                    ctx.beginPath();
+                    ctx.moveTo(spikeLeft + spikeWidth * 0.18, finalSpike.platform.y);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.5, spikeTop);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.82, finalSpike.platform.y);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // 右侧紫晶
+                    const violetCrystal = ctx.createLinearGradient(
+                        spikeLeft + spikeWidth * 0.55, spikeTop,
+                        spikeLeft + spikeWidth, finalSpike.platform.y
+                    );
+                    violetCrystal.addColorStop(0, '#c7bdff');
+                    violetCrystal.addColorStop(0.35, '#765cff');
+                    violetCrystal.addColorStop(1, '#29245f');
+                    ctx.fillStyle = violetCrystal;
+                    ctx.beginPath();
+                    ctx.moveTo(spikeLeft + spikeWidth * 0.56, finalSpike.platform.y);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.76, spikeTop + spikeHeight * 0.3);
+                    ctx.lineTo(spikeLeft + spikeWidth, finalSpike.platform.y);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(154, 244, 255, 0.95)';
+                    ctx.lineWidth = 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(spikeLeft + spikeWidth * 0.2, finalSpike.platform.y - 1);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.5, spikeTop + 1);
+                    ctx.lineTo(spikeLeft + spikeWidth * 0.79, finalSpike.platform.y - 1);
+                    ctx.stroke();
+
+                    const warnAlpha = 0.58 + Math.sin(Date.now() / 150) * 0.25;
+                    ctx.fillStyle = `rgba(68,225,255,${warnAlpha})`;
+                    ctx.beginPath();
+                    ctx.arc(spikeLeft + spikeWidth / 2, spikeTop + 9, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 第100层红旗和安全落地区。
+                if (finalGoal) {
+                    const flagX = finalGoal.flagX;
+                    const floorY = finalGoal.platform.y;
+                    const glow = ctx.createRadialGradient(flagX, floorY - 14, 2, flagX, floorY - 14, 48);
+                    glow.addColorStop(0, 'rgba(255, 209, 102, 0.35)');
+                    glow.addColorStop(1, 'rgba(255, 209, 102, 0)');
+                    ctx.fillStyle = glow;
+                    ctx.fillRect(flagX - 52, floorY - 66, 104, 72);
+
+                    ctx.fillStyle = 'rgba(255, 209, 102, 0.14)';
+                    ctx.fillRect(flagX - 22, floorY - 4, 48, 5);
+                    ctx.fillStyle = '#d6e3ed';
+                    ctx.fillRect(flagX, floorY - 57, 4, 57);
+                    ctx.fillStyle = '#ffd166';
+                    ctx.beginPath();
+                    ctx.arc(flagX + 2, floorY - 60, 5, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    const wave = Math.sin(Date.now() / 180) * 3;
+                    ctx.fillStyle = '#ff365f';
+                    ctx.beginPath();
+                    ctx.moveTo(flagX + 4, floorY - 55);
+                    ctx.quadraticCurveTo(flagX + 26, floorY - 48 + wave, flagX + 44, floorY - 42);
+                    ctx.lineTo(flagX + 4, floorY - 30);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = 'rgba(255,255,255,0.38)';
+                    ctx.beginPath();
+                    ctx.moveTo(flagX + 7, floorY - 51);
+                    ctx.lineTo(flagX + 34, floorY - 43);
+                    ctx.lineTo(flagX + 7, floorY - 39);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                // 玩家阴影
+                if (player.grounded && player.onPlatform) {
+                    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                    ctx.beginPath();
+                    ctx.ellipse(player.x + player.width / 2, player.y + player.height - 1,
+                        player.width / 2 + 2, 3.5, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // 玩家：碰撞盒保持原尺寸，视觉精灵略大，手感不受影响。
+                const { x, y, width: w, height: h } = player;
+                if (heroSprite.complete && heroSprite.naturalWidth) {
+                    let frame = 0;
+                    if (!player.grounded) frame = player.vy < 1 ? 2 : 3;
+                    else if (Math.abs(player.vx) > 0.1) frame = 1;
+                    const sprite = HERO_FRAMES[frame];
+                    const spriteBottom = y + h + (player.grounded ? 1 : 0);
+                    ctx.save();
+                    ctx.translate(x + w / 2, 0);
+                    ctx.scale(player.facingRight ? 1 : -1, 1);
+                    ctx.drawImage(
+                        heroSprite,
+                        sprite.x, sprite.y, sprite.w, sprite.h,
+                        -sprite.drawW / 2, spriteBottom - sprite.drawH,
+                        sprite.drawW, sprite.drawH
+                    );
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#ff477e';
+                    ctx.fillRect(x + 2, y + 4, w - 4, h - 4);
+                    ctx.fillStyle = '#35d9ff';
+                    ctx.fillRect(x + 6, y + 7, w - 12, 7);
+                }
+
+                // 顶部黑曜石水晶尖刺
+                spikeAnim += 0.04;
+                const spikeCount = 16;
+                const spikeW = WIDTH / spikeCount;
+                const ceilingCrystal = ctx.createLinearGradient(0, 0, 0, SPIKE_ZONE + 5);
+                ceilingCrystal.addColorStop(0, '#11162f');
+                ceilingCrystal.addColorStop(0.48, '#252d62');
+                ceilingCrystal.addColorStop(0.78, '#246e94');
+                ceilingCrystal.addColorStop(1, '#5be9ff');
+                for (let i = 0; i < spikeCount; i++) {
+                    const sx = i * spikeW;
+                    const shake = (gameState === 'gameover') ? 0 : Math.sin(spikeAnim + i * 0.7) * 1.6;
+                    ctx.fillStyle = ceilingCrystal;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, 0);
+                    ctx.lineTo(sx + spikeW / 2, SPIKE_ZONE + 4 + shake);
+                    ctx.lineTo(sx + spikeW, 0);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.fillStyle = 'rgba(125, 242, 255, 0.55)';
+                    ctx.beginPath();
+                    ctx.moveTo(sx + spikeW * 0.48, 3);
+                    ctx.lineTo(sx + spikeW / 2, SPIKE_ZONE - 1 + shake);
+                    ctx.lineTo(sx + spikeW * 0.61, 3);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    ctx.strokeStyle = 'rgba(97, 226, 255, 0.55)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(sx + 2, 1);
+                    ctx.lineTo(sx + spikeW / 2, SPIKE_ZONE + 3 + shake);
+                    ctx.lineTo(sx + spikeW - 2, 1);
+                    ctx.stroke();
+                }
+                for (let p of particles) {
+                    ctx.globalAlpha = p.life;
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                for (let p of victoryFlags) {
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rotation);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life;
+                    ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                    ctx.restore();
+                }
+                ctx.globalAlpha = 1;
+
+                // 胜利画面
+                if (gameState === 'victory') {
+                    victoryTimer += 0.016;
+                    ctx.fillStyle = 'rgba(3, 5, 18, 0.78)';
+                    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+                    const wonGlow = ctx.createRadialGradient(WIDTH / 2, HEIGHT / 2 - 24, 10,
+                        WIDTH / 2, HEIGHT / 2 - 24, 190);
+                    wonGlow.addColorStop(0, 'rgba(53, 217, 255, 0.24)');
+                    wonGlow.addColorStop(0.55, 'rgba(174, 67, 255, 0.13)');
+                    wonGlow.addColorStop(1, 'rgba(0,0,0,0)');
+                    ctx.fillStyle = wonGlow;
+                    ctx.fillRect(60, 45, WIDTH - 120, HEIGHT - 90);
+
+                    ctx.fillStyle = '#ffd166';
+                    ctx.font = '900 52px "Arial Black","Segoe UI",sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.shadowColor = 'rgba(255, 209, 102, 0.75)';
+                    ctx.shadowBlur = 22;
+                    ctx.fillText('YOU WIN', WIDTH / 2, HEIGHT / 2 - 20);
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 18px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText('你跳过了致命尖刺，成功夺取红旗！', WIDTH / 2, HEIGHT / 2 + 20);
+                    ctx.fillStyle = '#9fb2d7';
+                    ctx.font = '13px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText('点击画面或按 R 再次挑战', WIDTH / 2, HEIGHT / 2 + 52);
+                } else if (gameState === 'gameover') {
+                    ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+                    ctx.fillStyle = '#e94560';
+                    ctx.font = 'bold 30px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('💀 失败', WIDTH / 2, HEIGHT / 2 - 16);
+                    ctx.fillStyle = '#ccc';
+                    ctx.font = '15px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText(`到达第 ${layerCount} 层`, WIDTH / 2, HEIGHT / 2 + 22);
+                    ctx.fillText('点击画面或按R重新开始', WIDTH / 2, HEIGHT / 2 + 44);
+                } else if (gameState === 'final') {
+                    // 最终关卡提示
+                    ctx.fillStyle = 'rgba(255,0,64,0.16)';
+                    ctx.fillRect(0, HEIGHT - 50, WIDTH, 50);
+                    ctx.fillStyle = '#ff6688';
+                    ctx.font = 'bold 16px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('最终挑战：跳过致命尖刺，抵达红旗！', WIDTH / 2, HEIGHT - 20);
+                }
+
+                // 速度条
+                if (gameState === 'playing' || gameState === 'final') {
+                    const speedPercent = Math.min(
+                        1,
+                        (currentRiseSpeed - baseRiseSpeed) / (MAX_RISE_SPEED - baseRiseSpeed)
+                    );
+                    const barWidth = 80;
+                    const barX = WIDTH - barWidth - 15;
+                    const barY = HEIGHT - 20;
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                    ctx.fillRect(barX - 2, barY - 2, barWidth + 4, 10);
+                    const speedGrad = ctx.createLinearGradient(barX, 0, barX + barWidth, 0);
+                    speedGrad.addColorStop(0, '#51cf66');
+                    speedGrad.addColorStop(0.5, '#f0c040');
+                    speedGrad.addColorStop(1, '#e94560');
+                    ctx.fillStyle = speedGrad;
+                    ctx.fillRect(barX, barY, barWidth * speedPercent, 6);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '9px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('速度', barX + barWidth / 2, barY - 4);
+                }
+            }
+
+            const FIXED_STEP_MS = 1000 / 60;
+            const MAX_FRAME_DELTA_MS = 100;
+            let lastFrameTime = 0;
+            let frameAccumulator = 0;
+
+            function updateGameStep() {
+                if (gameState === 'playing' || gameState === 'final') {
+                    updatePlayer();
+                    updatePlatforms();
+                } else if (gameState === 'victory') {
+                    updatePlatforms();
+                }
+                updateParticles();
+            }
+
+            function loop(timestamp) {
+                if (!lastFrameTime) lastFrameTime = timestamp;
+                const frameDelta = Math.min(
+                    MAX_FRAME_DELTA_MS,
+                    Math.max(0, timestamp - lastFrameTime)
+                );
+                lastFrameTime = timestamp;
+                frameAccumulator += frameDelta;
+
+                let updateCount = 0;
+                while (frameAccumulator >= FIXED_STEP_MS && updateCount < 6) {
+                    updateGameStep();
+                    frameAccumulator -= FIXED_STEP_MS;
+                    updateCount++;
+                }
+                if (updateCount === 6) frameAccumulator = 0;
+
+                draw();
+                if (FINAL_TEST_MODE === 'preview' &&
+                    heroSprite.complete && heroSprite.naturalWidth &&
+                    platformSprite.complete && platformSprite.naturalWidth) return;
+                requestAnimationFrame(loop);
+            }
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    lastFrameTime = 0;
+                    frameAccumulator = 0;
+                }
+            });
+
+            window.addEventListener('keydown', e => {
+                keys[e.code] = true;
+                if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault();
+                if (e.code === 'KeyR' && (gameState === 'gameover' || gameState === 'victory')) resetGame();
+            });
+            window.addEventListener('keyup', e => {
+                keys[e.code] = false;
+                if (e.code === 'Space') jumpPressed = false;
+            });
+
+            function setupBtn(btn, onDown, onUp) {
+                btn.addEventListener('pointerdown', e => { e.preventDefault();
+                    onDown(); });
+                btn.addEventListener('pointerup', e => { e.preventDefault();
+                    onUp(); });
+                btn.addEventListener('pointerleave', onUp);
+                btn.addEventListener('pointercancel', onUp);
+                btn.addEventListener('touchstart', e => { e.preventDefault();
+                    onDown(); });
+                btn.addEventListener('touchend', e => { e.preventDefault();
+                    onUp(); });
+            }
+            setupBtn(btnLeft, () => inputLeft = true, () => inputLeft = false);
+            setupBtn(btnRight, () => inputRight = true, () => inputRight = false);
+            setupBtn(btnJump, () => inputJump = true, () => { inputJump = false;
+                jumpPressed = false; });
+
+            canvas.addEventListener('click', () => {
+                if (gameState === 'gameover' || gameState === 'victory') resetGame();
+            });
+            canvas.addEventListener('touchstart', e => {
+                e.preventDefault();
+                if (gameState === 'gameover' || gameState === 'victory') resetGame();
+            });
+
+            document.addEventListener('touchmove', e => {
+                if (e.target.closest('canvas') || e.target.closest('.ctrl-btn')) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+
+            function resizeCanvas() {
+                const availableWidth = Math.max(1, container.clientWidth);
+                const availableHeight = Math.max(1, container.clientHeight);
+                const scale = Math.min(
+                    availableWidth / WIDTH,
+                    availableHeight / HEIGHT
+                );
+                canvas.style.width = Math.floor(WIDTH * scale) + 'px';
+                canvas.style.height = Math.floor(HEIGHT * scale) + 'px';
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            resetGame();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+</body>
+</html>
