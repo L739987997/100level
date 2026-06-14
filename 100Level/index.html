@@ -272,7 +272,7 @@
                 { x: 76, y: 505, w: 2017, h: 118 },
             ];
 
-            let gameState = 'playing'; // 'playing' | 'final' | 'victory' | 'gameover'
+            let gameState = 'start'; // 'start' | 'playing' | 'final' | 'victory' | 'gameover'
             let layerCount = 0;
             let bestLayer = 0;
             try { bestLayer = parseInt(localStorage.getItem('spike_h100_best_v3') || '0'); } catch (e) {}
@@ -451,7 +451,7 @@
                 }
             }
 
-            function resetGame() {
+            function resetGame(showStartScreen = false) {
                 layerCount = 0;
                 currentRiseSpeed = baseRiseSpeed;
                 player.x = WIDTH / 2 - 15;
@@ -466,9 +466,12 @@
                 jumpCooldown = 0;
                 finalSpike = null;
                 finalGoal = null;
-                gameState = 'playing';
+                gameState = showStartScreen && !FINAL_TEST_MODE ? 'start' : 'playing';
                 canvas.dataset.gameState = gameState;
-                canvas.setAttribute('aria-label', '霓渊100层游戏进行中');
+                canvas.setAttribute(
+                    'aria-label',
+                    gameState === 'start' ? '霓渊100层开始界面' : '霓渊100层游戏进行中'
+                );
                 layerDisplay.textContent = '0';
                 layerDisplay.classList.remove('milestone');
                 initPlatforms();
@@ -487,6 +490,20 @@
                         player.x = finalGoal.flagX - player.width / 2;
                     }
                 }
+            }
+
+            function startGame() {
+                if (gameState !== 'start') return;
+                gameState = 'playing';
+                canvas.dataset.gameState = gameState;
+                canvas.setAttribute('aria-label', '霓渊100层游戏进行中');
+                inputLeft = false;
+                inputRight = false;
+                inputJump = false;
+                jumpPressed = false;
+                Object.keys(keys).forEach(code => { keys[code] = false; });
+                lastFrameTime = 0;
+                frameAccumulator = 0;
             }
 
             function updateBest() {
@@ -1052,8 +1069,62 @@
                 }
                 ctx.globalAlpha = 1;
 
+                // 开始界面
+                if (gameState === 'start') {
+                    ctx.fillStyle = 'rgba(3, 5, 18, 0.76)';
+                    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+                    const startGlow = ctx.createRadialGradient(
+                        WIDTH / 2, HEIGHT / 2 - 40, 12,
+                        WIDTH / 2, HEIGHT / 2 - 40, 220
+                    );
+                    startGlow.addColorStop(0, 'rgba(53, 217, 255, 0.24)');
+                    startGlow.addColorStop(0.5, 'rgba(145, 73, 255, 0.13)');
+                    startGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+                    ctx.fillStyle = startGlow;
+                    ctx.fillRect(35, 25, WIDTH - 70, HEIGHT - 50);
+
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#8ff1ff';
+                    ctx.font = '900 42px "Arial Black","PingFang SC",sans-serif';
+                    ctx.shadowColor = 'rgba(53, 217, 255, 0.72)';
+                    ctx.shadowBlur = 20;
+                    ctx.fillText('霓渊 100 层', WIDTH / 2, 112);
+                    ctx.shadowBlur = 0;
+
+                    ctx.fillStyle = '#dcecff';
+                    ctx.font = 'bold 16px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText('穿越移动岩层，逃离顶部尖刺', WIDTH / 2, 148);
+
+                    const buttonX = WIDTH / 2 - 105;
+                    const buttonY = 187;
+                    const buttonW = 210;
+                    const buttonH = 52;
+                    const buttonGrad = ctx.createLinearGradient(buttonX, buttonY, buttonX + buttonW, buttonY);
+                    buttonGrad.addColorStop(0, '#1abce8');
+                    buttonGrad.addColorStop(0.52, '#6a69ff');
+                    buttonGrad.addColorStop(1, '#bb43d6');
+                    ctx.fillStyle = buttonGrad;
+                    ctx.beginPath();
+                    ctx.roundRect(buttonX, buttonY, buttonW, buttonH, 15);
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(202, 249, 255, 0.82)';
+                    ctx.lineWidth = 1.5;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '900 20px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText('开始游戏', WIDTH / 2, buttonY + 34);
+
+                    ctx.fillStyle = '#9fb2d7';
+                    ctx.font = '13px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText('点击画面 / 空格 / Enter', WIDTH / 2, 271);
+                    ctx.fillText('A D 或 ← → 移动   空格或 ↑ 跳跃', WIDTH / 2, 298);
+                    ctx.fillStyle = '#ffd166';
+                    ctx.font = 'bold 12px "PingFang SC","Microsoft YaHei",sans-serif';
+                    ctx.fillText('目标：抵达第 100 层并跳过终点尖刺', WIDTH / 2, 330);
                 // 胜利画面
-                if (gameState === 'victory') {
+                } else if (gameState === 'victory') {
                     victoryTimer += 0.016;
                     ctx.fillStyle = 'rgba(3, 5, 18, 0.78)';
                     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1171,6 +1242,11 @@
             });
 
             window.addEventListener('keydown', e => {
+                if (gameState === 'start' && (e.code === 'Space' || e.code === 'Enter')) {
+                    e.preventDefault();
+                    startGame();
+                    return;
+                }
                 keys[e.code] = true;
                 if (e.code === 'Space' || e.code === 'ArrowUp') e.preventDefault();
                 if (e.code === 'KeyR' && (gameState === 'gameover' || gameState === 'victory')) resetGame();
@@ -1198,11 +1274,13 @@
                 jumpPressed = false; });
 
             canvas.addEventListener('click', () => {
-                if (gameState === 'gameover' || gameState === 'victory') resetGame();
+                if (gameState === 'start') startGame();
+                else if (gameState === 'gameover' || gameState === 'victory') resetGame();
             });
             canvas.addEventListener('touchstart', e => {
                 e.preventDefault();
-                if (gameState === 'gameover' || gameState === 'victory') resetGame();
+                if (gameState === 'start') startGame();
+                else if (gameState === 'gameover' || gameState === 'victory') resetGame();
             });
 
             document.addEventListener('touchmove', e => {
@@ -1224,7 +1302,7 @@
             window.addEventListener('resize', resizeCanvas);
             resizeCanvas();
 
-            resetGame();
+            resetGame(true);
             requestAnimationFrame(loop);
         })();
     </script>
